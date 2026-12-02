@@ -2,7 +2,7 @@
 
 import Script from 'next/script';
 import {useRef,useState} from 'react';
-import type {RazorpayCheckoutResult} from '@/lib/razorpay-browser';
+import {societyCheckoutConfig,type RazorpayCheckoutResult} from '@/lib/razorpay-browser';
 
 type PaymentOrder={keyId:string;orderId:string;amount:number;currency:string;eventTitle:string;registrationId:string};
 
@@ -21,7 +21,7 @@ export function RazorpayEventPaymentForm({eventId,eventTitle,amountMinor,currenc
     const checkout=new window.Razorpay({
       key:currentOrder.keyId,amount:currentOrder.amount,currency:currentOrder.currency,
       name:'Telangana Pharmacological Society',description:currentOrder.eventTitle,order_id:currentOrder.orderId,
-      prefill:{name:values.fullName,email:values.email,contact:values.phone},notes:{registration_id:currentOrder.registrationId},theme:{color:'#183b43'},
+      prefill:{name:values.fullName,email:values.email,contact:values.phone},notes:{registration_id:currentOrder.registrationId},config:societyCheckoutConfig,theme:{color:'#183b43'},
       handler:async(result:RazorpayCheckoutResult)=>{
         setMessage('Verifying payment securely…');
         try{
