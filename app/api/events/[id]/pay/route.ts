@@ -2,9 +2,12 @@ import {NextResponse} from 'next/server';
 import {createSupabaseAdminClient} from '@/lib/supabase/admin';
 import {razorpayAuthorization,razorpayConfig} from '@/lib/razorpay';
 import {text,validEmail,validPhone} from '@/lib/validation';
-import {submissionGuard} from '@/lib/public-readiness';
+import {isSameOriginRequest,submissionGuard} from '@/lib/public-readiness';
 
 export async function POST(request:Request,{params}:{params:Promise<{id:string}>}){
+  if(!isSameOriginRequest(request))return NextResponse.json({error:'This payment request could not be verified. Refresh the page and try again.'},{status:403});
+  const contentLength=Number(request.headers.get('content-length')||0);
+  if(contentLength>20_000)return NextResponse.json({error:'The registration request is too large.'},{status:413});
   const blocked=submissionGuard(request,'event-pay');if(blocked)return NextResponse.json({error:blocked.message},{status:blocked.status});
   const config=razorpayConfig();
   if(!config||!config.webhookSecret||!process.env.SUPABASE_SERVICE_ROLE_KEY)return NextResponse.json({error:'Paid registration is not available until the Society payment setup is complete.'},{status:503});

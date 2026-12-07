@@ -3,6 +3,7 @@ import {revalidatePath} from 'next/cache';
 import {redirect} from 'next/navigation';
 import {createSupabaseServerClient} from '@/lib/supabase/server';
 import {text} from '@/lib/validation';
+import {sendMembershipVerificationEmail} from '@/lib/notifications';
 
 async function adminClient(){const db=await createSupabaseServerClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error('Sign in required');const {data:profile}=await db.from('admin_profiles').select('role').eq('id',user.id).maybeSingle();if(profile?.role!=='admin')throw new Error('Administrator access required');return db}
 function slugify(value:string){return value.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100)}
@@ -61,7 +62,70 @@ export async function deleteEvent(form:FormData){const db=await adminClient();co
 
 export async function saveMembershipCategory(form:FormData){const db=await adminClient();const id=text(form.get('id'),80);const name=text(form.get('name'),120);const fee=Number(form.get('fee_rupees')||0);if(!name||!Number.isSafeInteger(fee)||fee<0||fee>10000000)throw new Error('Enter a category name and valid whole-rupee fee.');const payload={name,description:text(form.get('description'),2000)||null,eligibility:text(form.get('eligibility'),2000)||null,fee_minor:fee*100,currency:'INR',published:form.get('published')==='on'};const result=id?await db.from('membership_categories').update(payload).eq('id',id):await db.from('membership_categories').insert(payload);if(result.error)throw new Error(`Could not save membership category: ${result.error.message}`);revalidatePath('/membership');redirect('/admin/membership-categories')}
 
-export async function updateApplicationStatus(form:FormData){const db=await adminClient();const id=text(form.get('id'),80);const status=text(form.get('status'),20);if(!['received','reviewing','contacted','closed'].includes(status))throw new Error('Invalid application status.');const {error}=await db.from('membership_applications').update({status}).eq('id',id);if(error)throw new Error('Could not update application status.');revalidatePath('/admin/applications')}
+export async function updateApplicationStatus(form:FormData){
+  const db=await adminClient();
+  const id=text(form.get('id'),80);
+  const status=text(form.get('status'),20);
+  if(!id||!['unverified','verified'].includes(status))throw new Error('Choose Unverified or Verified.');
+  const {data:{user}}=await db.auth.getUser();
+  if(!user)throw new Error('Sign in required.');
+  const {data:application,error:readError}=await db.from('membership_applications').select('status,email,full_name,verification_email_submitted_at,membership_id').eq('id',id).maybeSingle();
+  if(readError||!application)throw new Error('Membership registration was not found.');
+  const {error}=await db.from('membership_applications').update({status,verified_at:status==='verified'?new Date().toISOString():null,verified_by:status==='verified'?user.id:null}).eq('id',id);
+  if(error)throw new Error('Could not update verification status.');
+  const {data:updatedApplication,error:updatedReadError}=await db.from('membership_applications').select('membership_id').eq('id',id).maybeSingle();
+  if(updatedReadError||!updatedApplication)throw new Error('Status was saved, but the TPS registration ID could not be loaded.');
+  if(status==='verified'&&!updatedApplication.membership_id)throw new Error('Status was saved, but no TPS registration ID was assigned. Apply the registration ID migration and retry.');
+  let notice='status-saved';
+  if(status==='verified'&&application.status!=='verified'){
+    let result:'accepted'|'not_configured'|'failed'='failed';
+    try{result=await sendMembershipVerificationEmail({name:application.full_name,email:application.email,membershipId:updatedApplication.membership_id||''})}catch{result='failed'}
+    if(result==='accepted'){
+      const {error:emailLogError}=await db.from('membership_applications').update({verification_email_submitted_at:new Date().toISOString()}).eq('id',id);
+      notice=emailLogError?'email-log-failed':'verified-email-accepted';
+    }else notice=result==='not_configured'?'verified-email-not-configured':'verified-email-failed';
+  }
+  revalidatePath('/admin/applications');revalidatePath('/admin/registrations');
+  redirect(`/admin/registrations?notice=${notice}`);
+}
+
+export async function resendMembershipVerificationEmail(form:FormData){
+  const db=await adminClient();
+  const id=text(form.get('id'),80);
+  const {data:application,error}=await db.from('membership_applications').select('status,email,full_name,membership_id').eq('id',id).maybeSingle();
+  if(error||!application||application.status!=='verified'||!application.membership_id)throw new Error('Verify the registration and ensure it has a TPS registration ID before sending its confirmation email.');
+  let result:'accepted'|'not_configured'|'failed'='failed';
+  try{result=await sendMembershipVerificationEmail({name:application.full_name,email:application.email,membershipId:application.membership_id})}catch{result='failed'}
+  if(result==='accepted'){
+    const {error:logError}=await db.from('membership_applications').update({verification_email_submitted_at:new Date().toISOString()}).eq('id',id);
+    revalidatePath('/admin/registrations');
+    redirect(`/admin/registrations?notice=${logError?'email-log-failed':'email-resent'}`);
+  }
+  revalidatePath('/admin/registrations');
+  redirect(`/admin/registrations?notice=${result==='not_configured'?'email-not-configured':'email-failed'}`);
+}
+
+export async function updateMembershipPaymentStatus(form:FormData){
+  const db=await adminClient();
+  const id=text(form.get('id'),80);
+  const status=text(form.get('payment_status'),20);
+  if(!id||!['not_started','pending','paid','failed','refunded'].includes(status))throw new Error('Choose a valid payment status.');
+  const {data:{user}}=await db.auth.getUser();
+  if(!user)throw new Error('Sign in required.');
+  const {data:application,error:readError}=await db.from('membership_applications').select('id').eq('id',id).maybeSingle();
+  if(readError||!application)throw new Error('Membership registration was not found.');
+  const {data:payment,error:paymentReadError}=await db.from('payments').select('id').eq('membership_application_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+  if(paymentReadError)throw new Error('Could not check the payment record.');
+  if(status==='not_started'&&payment)throw new Error('This application has a payment record. Choose a payment status that reflects its gateway transaction.');
+  const {error:updateError}=await db.from('membership_applications').update({payment_status:status,payment_status_updated_at:new Date().toISOString(),payment_status_updated_by:user.id}).eq('id',id);
+  if(updateError)throw new Error('Could not update the application payment status.');
+  if(payment){
+    const {error:paymentUpdateError}=await db.from('payments').update({status,updated_at:new Date().toISOString()}).eq('id',payment.id);
+    if(paymentUpdateError)throw new Error('Status saved on the registration, but could not update its payment record.');
+  }
+  revalidatePath('/admin/applications');revalidatePath('/admin/registrations');
+  redirect('/admin/registrations?notice=payment-status-saved');
+}
 
 export async function updateMessageStatus(form:FormData){const db=await adminClient();const id=text(form.get('id'),80);const status=text(form.get('status'),20);if(!['new','read','resolved'].includes(status))throw new Error('Invalid message status.');const {error}=await db.from('contact_messages').update({status}).eq('id',id);if(error)throw new Error('Could not update message status.');revalidatePath('/admin/messages')}
 

@@ -18,6 +18,7 @@ export function MembershipApplicationForm({categories,paymentsReady}:{categories
   const [busy,setBusy]=useState(false);
   const [scriptReady,setScriptReady]=useState(false);
   const category=categories.find(item=>item.id===selectedId);
+  const isStudent=category?.name.trim().toLowerCase()==='student';
   const needsPayment=Boolean(category&&category.fee_minor&&category.fee_minor>0);
   const unsupportedCurrency=Boolean(needsPayment&&category?.currency!=='INR');
   const fee=category?.fee_minor!==null&&category?.fee_minor!==undefined?new Intl.NumberFormat('en-IN',{style:'currency',currency:category.currency,maximumFractionDigits:2}).format(category.fee_minor/100):'';
@@ -51,7 +52,7 @@ export function MembershipApplicationForm({categories,paymentsReady}:{categories
     submitting.current=true;
     const form=event.currentTarget;
     const data=new FormData(form);
-    const values={fullName:String(data.get('full_name')||''),email:String(data.get('email')||''),phone:String(data.get('phone')||'')};
+      const values={fullName:String(data.get('full_name')||''),email:String(data.get('email')||''),phone:String(data.get('phone')||'')};
     setBusy(true);setMessage('');
     const endpoint=needsPayment?'/api/membership/pay':'/api/membership';
     try{
@@ -69,19 +70,25 @@ export function MembershipApplicationForm({categories,paymentsReady}:{categories
   return <>
     {needsPayment&&paymentsReady&&<Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" onReady={()=>setScriptReady(true)} onError={()=>setMessage('Secure checkout could not load. Please refresh and try again.')}/>}
     <form ref={formRef} className="form-card" onSubmit={submit}>
-      {categories.length>0&&<label>Membership category<select name="category_id" required value={selectedId} onChange={event=>{setSelectedId(event.target.value);setOrder(null);setMessage('')}}><option value="" disabled>Select a category</option>{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
-      {category&&<p className="payment-fee">{needsPayment?'Application fee': 'Fee'} <strong>{fee||'To be confirmed'}</strong></p>}
       {needsPayment&&!paymentsReady&&<p className="review-note">Online payment will open after the Society payment account is configured.</p>}
       {unsupportedCurrency&&<p className="review-note">Online membership payment is currently available in INR only.</p>}
-      <label>Full name<input name="full_name" required maxLength={120}/></label>
-      <label>Email<input name="email" type="email" required maxLength={254}/></label>
-      <label>Phone<input name="phone" type="tel" required maxLength={24}/></label>
-      <label>Designation <span>(optional)</span><input name="designation" maxLength={120}/></label>
-      <label>Institution <span>(optional)</span><input name="institution" maxLength={180}/></label>
-      <label>City <span>(optional)</span><input name="city" maxLength={100}/></label>
-      <label className="consent"><input name="consent" type="checkbox" required/><span>I consent to the Society using these details to process this application and respond. Read the <a href="/privacy-policy">draft privacy notice</a>.</span></label>
+      <label>Full name <span>(as it should appear on the life-membership certificate)</span><input name="full_name" required maxLength={120} autoCapitalize="characters"/><small className="field-help">The application will be recorded in capitals.</small></label>
+      <label>Email address<input name="email" type="email" required maxLength={254} autoComplete="email"/></label>
+      <label>Mobile number<input name="phone" type="tel" required maxLength={24} autoComplete="tel"/></label>
+      <label>Membership category<select name="category_id" required value={selectedId} onChange={event=>{setSelectedId(event.target.value);setOrder(null);setMessage('')}}><option value="" disabled>Select a category</option>{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      {category&&<p className="payment-fee">One-time life membership fee <strong>{fee||'To be confirmed'}</strong></p>}
+      {category&&<p className="eligibility-hint">{isStudent?'Student membership is for postgraduate students currently enrolled in MD Pharmacology.':'Academia and Industry membership are for applicants who have completed MD Pharmacology.'}</p>}
+      <label>Gender<select name="gender" required defaultValue=""><option value="" disabled>Select an option</option><option value="female">Female</option><option value="male">Male</option><option value="prefer_not_to_say">Prefer not to say</option></select></label>
+      <label>Date of birth<input name="date_of_birth" type="date" required max={new Date().toISOString().slice(0,10)}/></label>
+      <label>Designation<input name="designation" required maxLength={120} placeholder={isStudent?'Postgraduate MD Pharmacology student':''}/></label>
+      <label>{isStudent?'College / institution':'Institution / employer'}<input name="institution" required maxLength={180} autoComplete="organization"/></label>
+      <label>TSMC registration number <span>{isStudent?'(if applicable)':'(required for Academia and Industry)'}</span><input name="tsmc_registration_number" maxLength={80} required={!isStudent}/></label>
+      <label>{isStudent?'College / department address':'Working address'}<textarea name="working_address" required maxLength={1000} rows={3}/></label>
+      <label>Permanent address<textarea name="permanent_address" required maxLength={1000} rows={3} autoComplete="street-address"/></label>
+      <label className="consent"><input name="eligibility_confirmed" type="checkbox" required/><span>I confirm that I have completed MD Pharmacology or am currently enrolled as a postgraduate student in MD Pharmacology. The Society will verify eligibility.</span></label>
+      <label className="consent"><input name="consent" type="checkbox" required/><span>I consent to the Society using these details to review my membership application and contact me about it. Read the <a href="/privacy-policy">draft privacy notice</a>.</span></label>
       <label className="honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label>
-      {order&&customer?<button className="button form-submit" type="button" disabled={busy} onClick={()=>openCheckout(order,customer)}>{busy?'Waiting for payment…':'Continue payment'}</button>:<button className="button form-submit" disabled={busy||(needsPayment&&(!paymentsReady||unsupportedCurrency||!scriptReady))}>{busy?'Submitting…':needsPayment?`Apply and pay · ${fee}`:'Send membership enquiry'}<span aria-hidden="true">→</span></button>}
+      {order&&customer?<button className="button form-submit" type="button" disabled={busy} onClick={()=>openCheckout(order,customer)}>{busy?'Waiting for payment…':'Continue payment'}</button>:<button className="button form-submit" disabled={busy||!category||(needsPayment&&(!paymentsReady||unsupportedCurrency||!scriptReady))}>{busy?'Submitting…':needsPayment?`Apply and pay · ${fee}`:'Send membership enquiry'}<span aria-hidden="true">→</span></button>}
       {needsPayment&&<small className="payment-note">Submitting an application and payment does not automatically grant membership. The Society will review the application.</small>}
       <p className="form-message" role="status">{message}</p>
     </form>

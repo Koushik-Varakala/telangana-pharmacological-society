@@ -1,10 +1,13 @@
 import {NextResponse} from 'next/server';
-import {submissionGuard} from '@/lib/public-readiness';
+import {isSameOriginRequest,submissionGuard} from '@/lib/public-readiness';
 import {createSupabaseAdminClient} from '@/lib/supabase/admin';
 import {razorpayAuthorization,razorpayConfig,verifyRazorpayPaymentSignature} from '@/lib/razorpay';
 import {text} from '@/lib/validation';
 
 export async function POST(request:Request){
+  if(!isSameOriginRequest(request))return NextResponse.json({error:'This payment response could not be verified.'},{status:403});
+  const contentLength=Number(request.headers.get('content-length')||0);
+  if(contentLength>4_000)return NextResponse.json({error:'Payment response is too large.'},{status:413});
   const blocked=submissionGuard(request,'payment-verify');if(blocked)return NextResponse.json({error:blocked.message},{status:blocked.status});
   const config=razorpayConfig();
   if(!config||!process.env.SUPABASE_SERVICE_ROLE_KEY)return NextResponse.json({error:'Payment verification is not configured.'},{status:503});
@@ -16,8 +19,6 @@ export async function POST(request:Request){
   const {data:payment,error}=await db.from('payments').select('id,event_registration_id,membership_application_id,amount_minor,currency,status').eq('provider','razorpay').eq('provider_order_id',orderId).maybeSingle();
   if(error||!payment||(!payment.event_registration_id&&!payment.membership_application_id))return NextResponse.json({error:'Payment order was not found.'},{status:404});
   if(!verifyRazorpayPaymentSignature(orderId,paymentId,signature,config.keySecret))return NextResponse.json({error:'Payment signature could not be verified.'},{status:400});
-  if(payment.status==='paid')return NextResponse.json({ok:true,status:'paid'});
-
   let response:Response;
   try{response=await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,{headers:{authorization:razorpayAuthorization(config.keyId,config.keySecret)},cache:'no-store',signal:AbortSignal.timeout(12000)});}catch{return NextResponse.json({ok:true,status:'processing'});}
   const providerPayment=await response.json().catch(()=>null);

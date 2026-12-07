@@ -5,19 +5,37 @@ import {razorpayConfig,verifyRazorpayWebhookSignature} from '@/lib/razorpay';
 export async function POST(request:Request){
   const config=razorpayConfig();
   if(!config?.webhookSecret||!process.env.SUPABASE_SERVICE_ROLE_KEY)return NextResponse.json({error:'Webhook processing is not configured.'},{status:503});
-  const rawBody=await request.text();
+  const reader=request.body?.getReader();
+  if(!reader)return NextResponse.json({error:'Webhook body is missing.'},{status:400});
+  const chunks:Uint8Array[]=[];
+  let byteLength=0;
+  while(true){
+    const {done,value}=await reader.read();
+    if(done)break;
+    byteLength+=value.byteLength;
+    if(byteLength>1_000_000){await reader.cancel();return NextResponse.json({error:'Webhook body is too large.'},{status:413});}
+    chunks.push(value);
+  }
+  const body=new Uint8Array(byteLength);
+  let offset=0;
+  for(const chunk of chunks){body.set(chunk,offset);offset+=chunk.byteLength;}
+  const rawBody=new TextDecoder().decode(body);
   const signature=request.headers.get('x-razorpay-signature')||'';
   const eventId=request.headers.get('x-razorpay-event-id')||'';
-  if(!signature||!eventId||!verifyRazorpayWebhookSignature(rawBody,signature,config.webhookSecret))return NextResponse.json({error:'Invalid webhook signature.'},{status:400});
+  if(!signature||!/^[-_a-zA-Z0-9]{1,100}$/.test(eventId)||!verifyRazorpayWebhookSignature(rawBody,signature,config.webhookSecret))return NextResponse.json({error:'Invalid webhook signature.'},{status:400});
   let event:{event?:string;payload?:{order?:{entity?:Record<string,unknown>};payment?:{entity?:Record<string,unknown>}}};
   try{event=JSON.parse(rawBody)}catch{return NextResponse.json({error:'Webhook body is invalid.'},{status:400})}
   if(!event.event)return NextResponse.json({error:'Webhook event is missing.'},{status:400});
+
+  const db=createSupabaseAdminClient();
+  const {data:alreadyProcessed,error:lookupError}=await db.from('razorpay_webhook_events').select('event_id').eq('event_id',eventId).maybeSingle();
+  if(lookupError)return NextResponse.json({error:'Could not check webhook event state.'},{status:500});
+  if(alreadyProcessed)return NextResponse.json({ok:true,duplicate:true});
 
   const paymentEntity=event.payload?.payment?.entity||{};
   const orderEntity=event.payload?.order?.entity||{};
   const orderId=String(event.event==='order.paid'?orderEntity.id||'':paymentEntity.order_id||'');
   if(orderId){
-    const db=createSupabaseAdminClient();
     const {data:payment}=await db.from('payments').select('id,event_registration_id,membership_application_id,amount_minor,currency,status').eq('provider','razorpay').eq('provider_order_id',orderId).maybeSingle();
     if(payment){
       const isPaid=event.event==='order.paid'||event.event==='payment.captured';
@@ -53,7 +71,6 @@ export async function POST(request:Request){
     }
   }
 
-  const db=createSupabaseAdminClient();
   const {error:logError}=await db.from('razorpay_webhook_events').upsert({event_id:eventId,event_type:event.event},{onConflict:'event_id',ignoreDuplicates:true});
   if(logError)return NextResponse.json({error:'Could not record webhook event.'},{status:500});
   return NextResponse.json({ok:true});

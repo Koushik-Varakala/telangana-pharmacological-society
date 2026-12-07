@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">Pharmacology field note: dose, receptor and response</title>
+  <desc id="description">An editorial scientific illustration connecting a medicine capsule, molecular binding and a dose-response curve.</desc>
+  <defs>
+    <pattern id="paperGrid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" stroke="#18334A" stroke-opacity=".07"/></pattern>
+    <pattern id="fineGrid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" stroke="#18334A" stroke-opacity=".055"/></pattern>
+  </defs>
+  <path fill="#F5F1E6" d="M0 0h1500v900H0z"/>
+  <path fill="url(#paperGrid)" d="M0 0h1500v900H0z"/>
+  <path d="M85 85h1330v730H85z" stroke="#18334A" stroke-opacity=".18" stroke-width="2"/>
+  <path d="M85 154h1330" stroke="#18334A" stroke-opacity=".22" stroke-width="2"/>
+  <text x="125" y="127" fill="#087F78" font-family="Arial,sans-serif" font-size="20" font-weight="700" letter-spacing="4">TELANGANA PHARMACOLOGICAL SOCIETY</text>
+  <text x="1375" y="127" text-anchor="end" fill="#B45F4C" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="3">FIELD NOTE 01</text>
+
+  <!-- Medicine: a single tablet, illustrated as a study object. -->
+  <g transform="translate(170 268) rotate(-24)">
+    <rect x="0" y="0" width="330" height="128" rx="64" fill="#fffefa" stroke="#18334A" stroke-width="5"/>
+    <path d="M165 3v122" stroke="#18334A" stroke-width="4"/>
+    <path d="M28 18h108a46 46 0 0 1 0 92H28a46 46 0 0 1 0-92Z" fill="#D5A63C"/>
+    <path d="M166 19h108a45 45 0 0 1 0 90H166V19Z" fill="#4F7446"/>
+    <path d="M28 18h108a46 46 0 0 1 0 92H28a46 46 0 0 1 0-92Z" stroke="#18334A" stroke-width="4"/>
+    <path d="M176 35h71" stroke="#fff" stroke-opacity=".72" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <path d="M333 440c62 49 91 101 125 154" stroke="#B45F4C" stroke-width="3" stroke-dasharray="7 9"/>
+  <circle cx="464" cy="594" r="8" fill="#B45F4C"/>
+  <text x="150" y="532" fill="#18334A" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="3">DOSE</text>
+  <text x="150" y="560" fill="#53666D" font-family="Arial,sans-serif" font-size="18">Formulation → exposure</text>
+
+  <!-- Molecular ligand and receptor. -->
+  <g stroke="#087F78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m692 297 59-34 59 34v68l-59 34-59-34v-68Z" fill="#E4EFE4"/>
+    <path d="m810 365 59-34 59 34v68l-59 34-59-34v-68Z" fill="#F5E8C8"/>
+    <path d="m751 263 59 102m-59 34 59 66m-118-34 118-32m0-68 118 34"/>
+    <path d="m928 399 45-26 45 26v52l-45 26-45-26v-52Z" fill="#fffefa"/>
+  </g>
+  <g fill="#B45F4C" stroke="#fffefa" stroke-width="5"><circle cx="692" cy="297" r="12"/><circle cx="810" cy="365" r="12"/><circle cx="869" cy="331" r="12"/><circle cx="928" cy="399" r="12"/></g>
+  <g stroke="#18334A" stroke-width="9" stroke-linecap="round">
+    <path d="M1035 257c-28 20-28 42 0 62s28 42 0 62 28 42 0 62 28 42 0 62"/>
+    <path d="M1097 257c28 20 28 42 0 62s-28 42 0 62-28 42 0 62-28 42 0 62"/>
+  </g>
+  <path d="M1066 244v-25m0 320v-24" stroke="#B45F4C" stroke-width="4" stroke-linecap="round"/>
+  <path d="M1010 566h112" stroke="#18334A" stroke-opacity=".25" stroke-width="2"/>
+  <text x="665" y="604" fill="#18334A" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="3">TARGET INTERACTION</text>
+  <text x="665" y="632" fill="#53666D" font-family="Arial,sans-serif" font-size="18">Ligand meets receptor</text>
+  <text x="1018" y="604" fill="#18334A" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="3">MECHANISM</text>
+
+  <!-- Dose-response plot with visible axes and measured curve. -->
+  <g transform="translate(1135 245)">
+    <rect x="0" y="0" width="220" height="290" fill="#fffefa" stroke="#18334A" stroke-opacity=".2" stroke-width="2"/>
+    <path d="M30 25v220h165" stroke="#18334A" stroke-width="3"/>
+    <path d="M31 80h164M31 135h164M31 190h164M72 25v220m42-220v220m41-220v220" stroke="#18334A" stroke-opacity=".13" stroke-width="1.5"/>
+    <path d="M42 219c25-1 32-4 48-15 20-13 22-34 36-69 15-38 29-68 57-80" stroke="#B45F4C" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="126" cy="135" r="7" fill="#D5A63C" stroke="#fffefa" stroke-width="3"/>
+    <text x="29" y="278" fill="#53666D" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">DOSE</text>
+    <text x="14" y="18" fill="#53666D" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="1">EFFECT</text>
+  </g>
+  <path d="M1048 662h307" stroke="#18334A" stroke-opacity=".2" stroke-width="2"/>
+  <text x="1048" y="698" fill="#087F78" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="3">DOSE → RESPONSE</text>
+
+  <path d="M125 743h1250" stroke="#18334A" stroke-opacity=".22" stroke-width="2"/>
+  <text x="125" y="785" fill="#53666D" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="2">RESEARCH</text>
+  <circle cx="260" cy="779" r="4" fill="#D5A63C"/>
+  <text x="282" y="785" fill="#53666D" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="2">THERAPEUTICS</text>
+  <circle cx="465" cy="779" r="4" fill="#B45F4C"/>
+  <text x="487" y="785" fill="#53666D" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="2">BETTER HEALTH</text>
+</svg>
