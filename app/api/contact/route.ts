@@ -13,6 +13,6 @@ export async function POST(request:Request){
   const db=await createSupabaseServerClient();
   const {error}=await db.from('contact_messages').insert({name,email,subject,message,status:'new'});
   if(error)return NextResponse.json({error:'We could not save your message. Please try later.'},{status:500});
-  const notification=await notifySociety({subject:`New Society website enquiry${subject?`: ${subject}`:''}`,text:`Name: ${name}\nEmail: ${email}\n\n${message}`}).catch(()=>({sent:false}));
+  const notification=await notifySociety({subject:`New Society website enquiry${subject?`: ${subject}`:''}`,text:`A new contact enquiry was submitted through the Society website.\n\nName: ${name}\nEmail: ${email}\nSubject: ${subject||'Not provided'}\n\nMessage:\n${message}`,additionalRecipients:['telanganapharmasociety@gmail.com'],replyTo:email}).catch(()=>({sent:false}));
   return NextResponse.json({ok:true,notificationSent:notification.sent});
 }

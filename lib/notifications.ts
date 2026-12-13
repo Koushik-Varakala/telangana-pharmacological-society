@@ -1,5 +1,5 @@
-type Notification={subject:string;text:string};
-export async function notifySociety({subject,text}:Notification){const apiKey=process.env.RESEND_API_KEY,from=process.env.EMAIL_FROM,to=process.env.EMAIL_TO;if(!apiKey||!from||!to)return {sent:false};const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:`Bearer ${apiKey}`,'content-type':'application/json'},body:JSON.stringify({from,to:[to],subject,text}),cache:'no-store'});return {sent:response.ok}}
+type Notification={subject:string;text:string;additionalRecipients?:string[];replyTo?:string};
+export async function notifySociety({subject,text,additionalRecipients=[],replyTo}:Notification){const apiKey=process.env.RESEND_API_KEY,from=process.env.EMAIL_FROM,to=[...new Set([process.env.EMAIL_TO,...additionalRecipients].map(value=>value?.trim()).filter((value):value is string=>Boolean(value)))];if(!apiKey||!from||!to.length)return {sent:false};const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:`Bearer ${apiKey}`,'content-type':'application/json'},body:JSON.stringify({from,to,subject,text,...(replyTo?{reply_to:replyTo}:{})}),cache:'no-store'});return {sent:response.ok}}
 
 type ApplicantEmailResult='accepted'|'not_configured'|'failed';
 function escapeHtml(value:string){return value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]||char))}
