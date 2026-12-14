@@ -15,17 +15,17 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
   const form=await request.formData();
   if(text(form.get('website')))return NextResponse.json({error:'Invalid request.'},{status:400});
   const fullName=text(form.get('full_name'),120),email=text(form.get('email'),254).toLowerCase(),phone=text(form.get('phone'),24);
-  const institution=text(form.get('institution'),180),designation=text(form.get('designation'),120),consent=form.get('consent')==='on';
+  const institution=text(form.get('institution'),180),designation=text(form.get('designation'),120),city=text(form.get('city'),100),consent=form.get('consent')==='on';
   if(!fullName||!validEmail(email)||!validPhone(phone)||!consent)return NextResponse.json({error:'Please check the required details and consent.'},{status:400});
 
   const db=createSupabaseAdminClient();
   const {data:reservation,error:reservationError}=await db.rpc('create_paid_event_registration',{
     p_event_id:eventId,p_full_name:fullName,p_email:email,p_phone:phone,
-    p_institution:institution||null,p_designation:designation||null,p_consent:consent,
+    p_institution:institution||null,p_designation:designation||null,p_city:city||null,p_consent:consent,
   });
   if(reservationError){
     const message=reservationError.message||'';
-    const status=message.includes('Event not found')?404:message.includes('full')||message.includes('already has')||message.includes('closed')||message.includes('not opened')?409:400;
+    const status=message.includes('Event not found')?404:message.includes('full')||message.includes('already has')||message.includes('closed')||message.includes('not opened')||message.includes('paused')?409:400;
     return NextResponse.json({error:status===400?'Please check your registration details.':message},{status});
   }
   if(!reservation||typeof reservation!=='object')return NextResponse.json({error:'Could not reserve a place. Please try again.'},{status:500});

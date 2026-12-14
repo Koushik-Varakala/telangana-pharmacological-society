@@ -70,6 +70,7 @@ export function RazorpayEventPaymentForm({eventId,eventTitle,amountMinor,currenc
       <label>Phone<input name="phone" type="tel" required maxLength={24}/></label>
       <label>Institution <span>(optional)</span><input name="institution" maxLength={180}/></label>
       <label>Designation <span>(optional)</span><input name="designation" maxLength={120}/></label>
+      <label>City <span>(optional)</span><input name="city" maxLength={100}/></label>
       <label className="consent"><input name="consent" type="checkbox" required/><span>I agree that the Society may use these details to administer this registration and confirm payment. Read the <a href="/privacy-policy">draft privacy notice</a>.</span></label>
       <label className="honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label>
       {order&&customer?<button className="button form-submit" type="button" disabled={busy} onClick={()=>openCheckout(order,customer)}>{busy?'Waiting for payment…':'Continue payment'}</button>:<button className="button form-submit" disabled={busy||!scriptReady}>{busy?'Preparing secure checkout…':`Continue to payment · ${fee}`}<span aria-hidden="true">→</span></button>}

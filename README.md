@@ -32,6 +32,8 @@ The project brief is not a substitute for the Society's registration certificate
 
 Apply `202611240009_event_assets_and_organiser.sql` to add the event organiser information field and allow public signed access to published event posters and brochures. Event poster and brochure uploads use the existing private Society asset bucket and are limited to 8 MB; images are resized where supported. The event test record with slug `test-event` is filtered from all public event listings and its detail URL, but is retained in the database for safe administrator review. Public forms are guarded with a small in-memory per-process rate limit (five submissions per minute per forwarded client address); this is a best-effort abuse check and should be replaced with platform-level rate limiting if the deployment platform provides it.
 
+Apply `202612130001_event_registration_enhancements.sql` before deploying the event registration updates. It adds event format and attendee-facing information, an administrator registration pause switch enforced by the database, and city capture for free and paid attendee records. Admins can filter attendees and delete only unpaid registrations without payment history; payment-linked records must be retained and cancelled instead.
+
 ## Checks
 
 ```sh
