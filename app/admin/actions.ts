@@ -31,7 +31,10 @@ export async function saveEvent(form:FormData){
   let previous:{poster_path:string|null;brochure_path:string|null}|null=null;
   if(id){const {data}=await db.from('events').select('poster_path,brochure_path').eq('id',id).maybeSingle();previous=data}
   const result=id?await db.from('events').update(payload).eq('id',id):await db.from('events').insert(payload);
-  if(result.error)throw new Error(`Could not save event: ${result.error.message}`);
+  if(result.error){
+    console.error('Could not save Society event.',{code:result.error.code||'unknown'});
+    redirect(id?`/admin/events/${id}/edit?notice=save-failed`:'/admin/events/new?notice=save-failed');
+  }
   const removed=[previous?.poster_path&&previous.poster_path!==payload.poster_path?previous.poster_path:null,previous?.brochure_path&&previous.brochure_path!==payload.brochure_path?previous.brochure_path:null].filter((path):path is string=>Boolean(path));
   if(removed.length)await db.storage.from('society-public-assets').remove(removed);
   revalidatePath('/events');revalidatePath('/events/[slug]','page');revalidatePath('/');revalidatePath('/admin/events');redirect('/admin/events');

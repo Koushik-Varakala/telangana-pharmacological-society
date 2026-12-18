@@ -1,4 +1,5 @@
   alter table public.events
+    add column if not exists organiser_info text,
     add column if not exists event_format text not null default 'In person',
     add column if not exists venue_details text,
     add column if not exists audience text,
@@ -11,7 +12,7 @@
   drop function if exists public.register_for_free_event(uuid,text,text,text,text,text,boolean);
   drop function if exists public.create_paid_event_registration(uuid,text,text,text,text,text,boolean);
 
-  create function public.register_for_free_event(
+  create or replace function public.register_for_free_event(
     p_event_id uuid,
     p_full_name text,
     p_email text,
@@ -71,7 +72,7 @@
   revoke all on function public.register_for_free_event(uuid,text,text,text,text,text,text,boolean) from public;
   grant execute on function public.register_for_free_event(uuid,text,text,text,text,text,text,boolean) to anon,authenticated;
 
-  create function public.create_paid_event_registration(
+  create or replace function public.create_paid_event_registration(
     p_event_id uuid,
     p_full_name text,
     p_email text,

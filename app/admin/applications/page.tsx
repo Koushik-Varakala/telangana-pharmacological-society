@@ -28,7 +28,8 @@ const noticeText:Record<NoticeKey,string>={
 function paymentLabel(status:string){return status==='paid'?'Payment received':status==='failed'?'Payment failed':status==='pending'?'Awaiting payment confirmation':status==='refunded'?'Refunded':'No payment recorded'}
 function paymentTone(status:string){return status==='paid'?'paid':status==='failed'?'failed':status==='pending'?'pending':'neutral'}
 
-export default async function Applications({searchParams}:{searchParams?:{notice?:string;q?:string;review?:string;payment?:string}}){
+export default async function Applications({searchParams}:{searchParams:Promise<{notice?:string;q?:string;review?:string;payment?:string}>}){
+  const params=await searchParams;
   let rows:MembershipApplication[]=[];
   const paymentByApplication=new Map<string,{provider_payment_id:string|null;provider_order_id:string|null;created_at:string;amount_minor:number;currency:string;status:string}>();
   const categoryById=new Map<string,string>();
@@ -46,9 +47,9 @@ export default async function Applications({searchParams}:{searchParams?:{notice
       for(const category of categories||[])categoryById.set(category.id,category.name);
     }
   }
-  const query=(searchParams?.q||'').trim().toLocaleLowerCase('en-IN').slice(0,120);
-  const reviewFilter:string=['unverified','verified'].includes(searchParams?.review||'')?searchParams?.review||'all':'all';
-  const paymentFilter:string=['not_started','pending','paid','failed','refunded'].includes(searchParams?.payment||'')?searchParams?.payment||'all':'all';
+  const query=(params.q||'').trim().toLocaleLowerCase('en-IN').slice(0,120);
+  const reviewFilter:string=['unverified','verified'].includes(params.review||'')?params.review||'all':'all';
+  const paymentFilter:string=['not_started','pending','paid','failed','refunded'].includes(params.payment||'')?params.payment||'all':'all';
   const filteredRows=rows.filter(row=>{
     if(reviewFilter!=='all'&&row.status!==reviewFilter)return false;
     if(paymentFilter!=='all'&&row.payment_status!==paymentFilter)return false;
@@ -56,14 +57,14 @@ export default async function Applications({searchParams}:{searchParams?:{notice
     const searchable=[row.full_name,row.email,row.phone,row.membership_id,row.category_id?categoryById.get(row.category_id):''].filter(Boolean).join(' ').toLocaleLowerCase('en-IN');
     return searchable.includes(query);
   });
-  const noticeValue=searchParams?.notice;
+  const noticeValue=params.notice;
   const notice=noticeValue&&Object.prototype.hasOwnProperty.call(noticeText,noticeValue)?noticeText[noticeValue as NoticeKey]:null;
   return <>
     <PageIntro eyebrow="Admin / Membership" title="Membership registrations" description="Review each application and mark it Unverified or Verified. Payment status is managed separately. Verification confirms the application review; membership remains subject to the Society’s approval process."/>
     <section className="section"><div className="wrap registrations-admin">
       {notice&&<p className="admin-notice" role="status">{notice}</p>}
       <div className="registrations-toolbar"><p>Showing {filteredRows.length} of {rows.length} {rows.length===1?'application':'applications'} · New submissions start as <strong>Unverified</strong>.</p><Link className="button form-submit" href="/admin/applications/export">Download CSV ↓</Link></div>
-      <RegistrationFilters query={searchParams?.q||''} review={reviewFilter} payment={paymentFilter}/>
+      <RegistrationFilters query={params.q||''} review={reviewFilter} payment={paymentFilter}/>
       {filteredRows.length?<div className="membership-registration-list">{filteredRows.map(row=>{
         const payment=paymentByApplication.get(row.id);
         const details=[['Email',row.email],['Mobile',row.phone],['Category',row.category_id?categoryById.get(row.category_id)||'Unavailable':null],['Gender',row.gender],['Date of birth',row.date_of_birth],['Designation',row.designation],['Institution / college',row.institution],['TSMC registration',row.tsmc_registration_number],['Eligibility confirmed',row.eligibility_confirmed?'Yes':'No'],['Working / college address',row.working_address],['Permanent address',row.permanent_address]] as const;
