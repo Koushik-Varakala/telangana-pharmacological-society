@@ -16,7 +16,7 @@ export default function ContactPage(){
   const configured=hasSupabaseConfig();
   const enabled=publicFormsEnabled();
   return <>
-    <PageIntro eyebrow="Get in touch" title="Contact the Society" description="Reach the Telangana Pharmacological Society by email or telephone. An approved postal address and Society social profiles can be added when confirmed."/>
+    <PageIntro eyebrow="Get in touch" title="Contact the Society" description="Reach the Telangana Pharmacological Society by email or telephone, or send a message when the online form is available."/>
     <section className="section">
       <div className="wrap">
         <div className="form-layout">
@@ -27,10 +27,9 @@ export default function ContactPage(){
             <div className="contact-details">
               <p><strong>Telephone</strong><br/><a href="tel:+917569434904">+91 75694 34904</a></p>
               <p><strong>Email</strong><br/><a href="mailto:telanganapharmasociety@gmail.com">telanganapharmasociety@gmail.com</a></p>
-              <p><strong>Postal address</strong><br/>Osmania Medical College, Koti, Hyderabad, Telangana</p>
             </div>
           </div>
-          {configured&&enabled?<SubmitForm action="/api/contact" button="Send message"><label>Name<input name="name" required maxLength={120}/></label><label>Email<input name="email" type="email" required maxLength={254}/></label><label>Subject<input name="subject" maxLength={160}/></label><label>Message<textarea name="message" required minLength={10} maxLength={3000} rows={5}/></label></SubmitForm>:<div className="empty-state"><h2>{enabled?'Contact options are being confirmed':'Online forms are being prepared'}</h2><p>{enabled?'The form is disabled until the Society’s privacy notice and secure database are configured. No message data is collected.':'Online enquiries will open after the Society approves the privacy and operational arrangements.'}</p></div>}
+          {configured&&enabled?<SubmitForm action="/api/contact" button="Send message"><label>Name<input name="name" required maxLength={120}/></label><label>Email<input name="email" type="email" required maxLength={254}/></label><label>Subject<input name="subject" maxLength={160}/></label><label>Message<textarea name="message" required minLength={10} maxLength={3000} rows={5}/></label></SubmitForm>:<div className="empty-state"><h2>Online message form unavailable</h2><p>No message is collected through this page while the form is unavailable. You can still contact the Society by email or telephone using the details beside this notice.</p></div>}
         </div>
         <section className="contact-resources" aria-labelledby="pharmacology-links-heading">
           <span className="eyebrow">Further reading</span>

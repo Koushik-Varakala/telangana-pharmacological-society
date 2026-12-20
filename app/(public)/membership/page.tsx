@@ -46,10 +46,10 @@ export default async function MembershipPage(){
           </article>)}
         </div>
         <div className="membership-application-layout" id="apply">
-          <div><span className="eyebrow">Application</span><h2>Apply for membership</h2><p className="section-lede">Complete the details below. Your application is reviewed by the Society; payment alone does not confirm membership.</p></div>
-          {formAvailable?<MembershipApplicationForm categories={categories.map(({id,name,fee_minor,currency})=>({id,name,fee_minor,currency}))} paymentsReady={paymentsReady}/>:<div className="empty-state"><h2>{!enabled?'Online applications are paused':!configured?'Application setup is unavailable':'Applications are being prepared'}</h2><p>{!enabled?'Forms will open after the Society approves the privacy and operational arrangements. No applicant information is collected while applications are paused.':!configured?'The application service is not connected. No applicant information is collected.':'The membership categories are being set up. Please check back soon.'}</p></div>}
+          <div><span className="eyebrow">Application</span><h2>Membership applications</h2><p className="section-lede">The Society reviews applications and confirms eligibility. A payment, when required, does not by itself grant membership.</p></div>
+          {formAvailable?<MembershipApplicationForm categories={categories.map(({id,name,fee_minor,currency})=>({id,name,fee_minor,currency}))} paymentsReady={paymentsReady}/>:<div className="empty-state"><h2>{!enabled?'Online applications are currently closed':'Membership application form unavailable'}</h2><p>{!enabled?'No application information is collected through this page while applications are closed. Contact the Society for updates.':'The online application service is not available right now. No application information is collected through this page.'}</p><a className="text-link" href="/contact">Contact the Society →</a></div>}
         </div>
-        <p className="membership-policy-note">The privacy notice is a draft awaiting Society and legal review. Applications remain closed until the Society approves the data collection and handling arrangements. <a href="/privacy-policy">Read the draft privacy notice</a>.</p>
+        <p className="membership-policy-note">Before applying, review the <a href="/privacy-policy">Privacy Notice</a> to understand how application information is used and contact the Society with any questions.</p>
       </div>
     </section>
   </>;

@@ -21,7 +21,7 @@ export function HomeGalleryCarousel({slides}:{slides:HomeGallerySlide[]}){
   const slide=slides[active];
 
   return <div className="hero-visual home-gallery-visual" onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)}>
-    {slide?<Image key={slide.id} className="home-gallery-image" src={slide.src} alt={slide.caption||`Photo from ${slide.albumTitle}`} fill unoptimized priority sizes="(max-width: 800px) 100vw, 55vw"/>:<div className="home-gallery-empty"><span className="eyebrow">Telangana Pharmacological Society</span><strong>Society moments</strong><p>Gallery photographs will appear here.</p></div>}
+    {slide?<Image key={slide.id} className="home-gallery-image" src={slide.src} alt={slide.caption||`Photo from ${slide.albumTitle}`} fill unoptimized priority sizes="(max-width: 800px) 100vw, 55vw"/>:<div className="home-gallery-empty"><span className="eyebrow">Telangana Pharmacological Society</span><strong>Society moments</strong><p>Explore the Society’s events and programmes in the gallery.</p><a href="/gallery">Visit the gallery →</a></div>}
     {slides.length>1&&<div className="home-gallery-controls" aria-label="Homepage gallery carousel controls">
       <button type="button" onClick={()=>move(-1)} aria-label="Previous gallery photo">←</button>
       <div className="home-gallery-position" aria-live="polite">{String(active+1).padStart(2,'0')} <span>/</span> {String(slides.length).padStart(2,'0')}</div>

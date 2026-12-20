@@ -56,7 +56,8 @@ export function MembershipApplicationForm({categories,paymentsReady}:{categories
     setBusy(true);setMessage('');
     const endpoint=needsPayment?'/api/membership/pay':'/api/membership';
     try{
-      if(needsPayment&&(!paymentsReady||!scriptReady))throw new Error('Online payment is being prepared. Please try again later.');
+      if(needsPayment&&!paymentsReady)throw new Error('Online payment is unavailable. Please contact the Society for membership application updates.');
+      if(needsPayment&&!scriptReady)throw new Error('Secure checkout is loading. Please try again in a moment.');
       const response=await fetch(endpoint,{method:'POST',body:data});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'Could not submit the application.');
@@ -86,7 +87,7 @@ export function MembershipApplicationForm({categories,paymentsReady}:{categories
       <label>{isStudent?'College / department address':'Working address'}<textarea name="working_address" required maxLength={1000} rows={3}/></label>
       <label>Permanent address<textarea name="permanent_address" required maxLength={1000} rows={3} autoComplete="street-address"/></label>
       <label className="consent"><input name="eligibility_confirmed" type="checkbox" required/><span>I confirm that I have completed MD Pharmacology or am currently enrolled as a postgraduate student in MD Pharmacology. The Society will verify eligibility.</span></label>
-      <label className="consent"><input name="consent" type="checkbox" required/><span>I consent to the Society using these details to review my membership application and contact me about it. Read the <a href="/privacy-policy">draft privacy notice</a>.</span></label>
+      <label className="consent"><input name="consent" type="checkbox" required/><span>I consent to the Society using these details to review my membership application and contact me about it. Read the <a href="/privacy-policy">Privacy Notice</a>.</span></label>
       <label className="honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label>
       {order&&customer?<button className="button form-submit" type="button" disabled={busy} onClick={()=>openCheckout(order,customer)}>{busy?'Waiting for payment…':'Continue payment'}</button>:<button className="button form-submit" disabled={busy||!category||(needsPayment&&(!paymentsReady||unsupportedCurrency||!scriptReady))}>{busy?'Submitting…':needsPayment?`Apply and pay · ${fee}`:'Send membership enquiry'}<span aria-hidden="true">→</span></button>}
       {needsPayment&&<small className="payment-note">Submitting an application and payment does not automatically grant membership. The Society will review the application.</small>}
