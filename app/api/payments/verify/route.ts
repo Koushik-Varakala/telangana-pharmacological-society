@@ -23,7 +23,7 @@ export async function POST(request:Request){
   try{response=await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,{headers:{authorization:razorpayAuthorization(config.keyId,config.keySecret)},cache:'no-store',signal:AbortSignal.timeout(12000)});}catch{return NextResponse.json({ok:true,status:'processing'});}
   const providerPayment=await response.json().catch(()=>null);
   if(!response.ok||!providerPayment)return NextResponse.json({ok:true,status:'processing'});
-  if(providerPayment.order_id!==orderId||providerPayment.amount!==payment.amount_minor||providerPayment.currency!==payment.currency)return NextResponse.json({error:'Payment details do not match this order.'},{status:400});
+  if(providerPayment.id!==paymentId||providerPayment.order_id!==orderId||providerPayment.amount!==payment.amount_minor||providerPayment.currency!==payment.currency)return NextResponse.json({error:'Payment details do not match this order.'},{status:400});
   if(providerPayment.status!=='captured')return NextResponse.json({ok:true,status:'processing'});
 
   const {error:updatePaymentError}=await db.from('payments').update({provider_payment_id:paymentId,status:'paid',updated_at:new Date().toISOString()}).eq('id',payment.id);

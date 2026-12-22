@@ -1,11 +1,12 @@
 import {notFound} from 'next/navigation';
+import type {Metadata} from 'next';
 import Link from 'next/link';
 import {PageIntro} from '@/components/page-intro';
 import {createSupabaseServerClient,hasSupabaseConfig} from '@/lib/supabase/server';
 import {isExpired} from '@/lib/date';
 
 export const dynamic='force-dynamic';
-export async function generateMetadata({params}:{params:Promise<{slug:string}>}){const {slug}=await params;return {title:`${slug.replaceAll('-',' ')} | Telangana Pharmacological Society`}}
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;if(!hasSupabaseConfig())return {title:'Society Announcement',robots:{index:false,follow:false}};const db=await createSupabaseServerClient();const {data:item}=await db.from('announcements').select('title,summary').eq('slug',slug).eq('published',true).maybeSingle();if(!item)return {title:'Announcement unavailable',robots:{index:false,follow:false}};return {title:item.title,description:item.summary||`News and updates from the Telangana Pharmacological Society: ${item.title}.`,alternates:{canonical:`/announcements/${encodeURIComponent(slug)}`}}}
 
 export default async function AnnouncementPage({params}:{params:Promise<{slug:string}>}){
   const {slug}=await params;

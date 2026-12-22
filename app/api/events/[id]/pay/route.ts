@@ -12,7 +12,8 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
   const config=razorpayConfig();
   if(!config||!config.webhookSecret||!process.env.SUPABASE_SERVICE_ROLE_KEY)return NextResponse.json({error:'Paid registration is not available until the Society payment setup is complete.'},{status:503});
   const {id:eventId}=await params;
-  const form=await request.formData();
+  let form:FormData;
+  try{form=await request.formData()}catch{return NextResponse.json({error:'The registration form could not be read. Please refresh and try again.'},{status:400})}
   if(text(form.get('website')))return NextResponse.json({error:'Invalid request.'},{status:400});
   const fullName=text(form.get('full_name'),120),email=text(form.get('email'),254).toLowerCase(),phone=text(form.get('phone'),24);
   const institution=text(form.get('institution'),180),designation=text(form.get('designation'),120),city=text(form.get('city'),100),consent=form.get('consent')==='on';
@@ -41,11 +42,12 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
     const {data:existingPayment}=await db.from('payments').select('provider_order_id,amount_minor,currency,status').eq('event_registration_id',registrationId).eq('provider','razorpay').order('created_at',{ascending:false}).limit(1).maybeSingle();
     if(existingPayment?.status==='paid')return NextResponse.json({error:'This registration is already paid.'},{status:409});
     if(existingPayment?.provider_order_id&&['created','pending'].includes(existingPayment.status))return NextResponse.json({keyId:config.keyId,orderId:existingPayment.provider_order_id,amount:existingPayment.amount_minor,currency:existingPayment.currency,eventTitle,registrationId});
+    if(existingPayment&&['created','pending'].includes(existingPayment.status))return NextResponse.json({error:'A payment order is already being prepared for this registration. Please wait a moment and try again.'},{status:409});
   }
   const {data:payment,error:paymentInsertError}=await db.from('payments').insert({event_registration_id:registrationId,provider:'razorpay',amount_minor:amount,currency,status:'created'}).select('id').single();
-  if(paymentInsertError){await db.from('event_registrations').update({status:'cancelled',payment_status:'failed'}).eq('id',registrationId);return NextResponse.json({error:'Could not prepare the payment. Please try again.'},{status:500});}
+  if(paymentInsertError)return NextResponse.json({error:'Could not prepare the payment. Please wait briefly, then try again.'},{status:409});
 
-  const receipt=`TPS${registrationId.replaceAll('-','')}`;
+  const receipt=`TPS${payment.id.replaceAll('-','')}`;
   let orderResponse:Response;
   try{
     orderResponse=await fetch('https://api.razorpay.com/v1/orders',{method:'POST',headers:{authorization:razorpayAuthorization(config.keyId,config.keySecret),'content-type':'application/json'},body:JSON.stringify({amount,currency,receipt,notes:{event_registration_id:registrationId,event_id:eventId}}),cache:'no-store',signal:AbortSignal.timeout(15000)});

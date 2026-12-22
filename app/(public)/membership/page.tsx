@@ -3,7 +3,7 @@ import {MembershipApplicationForm} from '@/components/membership-application-for
 import {hasSupabaseConfig,createSupabaseServerClient} from '@/lib/supabase/server';
 import {membershipApplicationsEnabled} from '@/lib/public-readiness';
 
-export const metadata={title:'Membership | Telangana Pharmacological Society'};
+export const metadata={title:'Membership',description:'Learn about Telangana Pharmacological Society membership categories, eligibility, application availability and fees.',alternates:{canonical:'/membership'}};
 export const dynamic='force-dynamic';
 
 const membershipOptions=[

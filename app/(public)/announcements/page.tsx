@@ -4,7 +4,7 @@ import {emptyCopy} from '@/lib/content';
 import {createSupabaseServerClient,hasSupabaseConfig} from '@/lib/supabase/server';
 import {isExpired} from '@/lib/date';
 
-export const metadata={title:'News & announcements | Telangana Pharmacological Society'};
+export const metadata={title:'News & Announcements',description:'Read published news, notices and programme updates from the Telangana Pharmacological Society.',alternates:{canonical:'/announcements'}};
 export const dynamic='force-dynamic';
 
 export default async function AnnouncementsPage(){

@@ -8,6 +8,16 @@ import {createSupabaseServerClient,hasSupabaseConfig} from '@/lib/supabase/serve
 import {isExpired, todayInSocietyTimezone} from '@/lib/date';
 import {isKnownTestEvent,isPastEvent} from '@/lib/public-readiness';
 
+const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||'https://www.telanganapharmacologicalsociety.com';
+const organizationSchema={
+  '@context':'https://schema.org',
+  '@type':'EducationalOrganization',
+  name:'Telangana Pharmacological Society',
+  url:siteUrl,
+  logo:new URL(society.emblem,siteUrl).toString(),
+  description:'A professional community for those who study, teach and advance the science of pharmacology and therapeutics across Telangana.',
+};
+
 const quickLinks = [
   { label: 'About the Society', href: '#about' },
   { label: 'Aims & objectives', href: '#objectives' },
@@ -45,6 +55,7 @@ export default async function Home() {
     homeGallerySlides=homeGallerySlides.filter(photo=>photo.src);
   }
   return <main id="top">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(organizationSchema).replace(/</g,'\\u003c')}}/>
     <SiteHeader/>
 
     <section className="hero"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="wrap hero-grid"><div className="hero-copy"><span className="kicker"><span className="kicker-dot"/> THE TELANGANA PHARMACOLOGICAL SOCIETY</span><h1>Advancing<br/>Pharmacology<br/><em>Across Telangana.</em></h1><p>A professional community for those who study, teach, and advance the science of pharmacology and therapeutics.</p><div className="hero-actions"><a className="button button-light" href="/about">Discover the Society <span aria-hidden="true">→</span></a><a className="hero-text-link" href="/membership">Membership <span aria-hidden="true">↗</span></a></div><div className="hero-proof"><span>Research & therapeutics</span><span>Education & collaboration</span><span>Rational use of medicines</span></div></div><HomeGalleryCarousel slides={homeGallerySlides}/><div className="hero-caption">SCIENCE&nbsp; / &nbsp;EDUCATION&nbsp; / &nbsp;BETTER HEALTH <span>AN ACADEMIC COMMUNITY</span></div></div></section>
@@ -59,7 +70,7 @@ export default async function Home() {
 
     <section className="section home-editorial"><div className="wrap"><div className="section-heading"><div><span className="eyebrow">On the Society calendar</span><h2>Learn, connect, contribute.</h2></div><Link className="text-link" href="/events">All events <span>→</span></Link></div>{featuredEvents.length?<div className="home-feature-grid">{featuredEvents.map(event=><Link className="home-feature-card" href={`/events/${event.slug}`} key={event.id}><span className="eyebrow">{event.event_type}</span><h3>{event.title}</h3><p>{event.starts_at?new Intl.DateTimeFormat('en-IN',{dateStyle:'long',timeZone:'Asia/Kolkata'}).format(new Date(event.starts_at)):'Date to be announced'}</p><span className="feature-arrow">↗</span></Link>)}</div>:<div className="editorial-empty"><span>01</span><p>No upcoming Society events are listed at the moment. Check the events page for new dates and registration details.</p><Link href="/events">Explore events →</Link></div>}<div className="publication-strip"><div><span className="eyebrow">Ideas & updates</span><h3>Society publications</h3><p>Newsletters, academic updates and Society publications.</p></div>{publicationCards.length?publicationCards.map(({item,coverUrl})=><Link className="publication-mini" href="/publications" key={item.id}>{coverUrl&&<img src={coverUrl} alt=""/>}<span>{item.category||'Publication'}</span><b>{item.title}</b><small>{item.summary}</small></Link>):<div className="publication-mini muted-card"><span>Society publications</span><b>No publications listed yet</b><small>Published newsletters and academic updates will appear here.</small></div>}<Link className="publication-more" href="/publications">Browse publications ↗</Link></div></div></section>
 
-    <section className="section" id="objectives"><div className="wrap objectives-grid"><div><span className="eyebrow">Our purpose</span><h2>Advancing pharmacology through connection.</h2><p className="section-lede">A place for clinicians, educators and researchers to exchange knowledge and strengthen practice.</p></div><div className="objective-list"><div><span>01</span><p>Promote research and evidence informed pharmacotherapy.</p></div><div><span>02</span><p>Support education and continuing professional development.</p></div><div><span>03</span><p>Encourage medicine safety and rational use.</p></div></div></div></section>
+    <section className="section" id="objectives"><div className="wrap objectives-grid"><div><span className="eyebrow">Our purpose</span><h2>Advancing pharmacology through connection.</h2><p className="section-lede">A place for clinicians, educators and researchers to exchange knowledge and strengthen practice.</p></div><div className="objective-list"><div><span>01</span><p>Promote clinical research in pharmacology in accordance with the current health needs of the country.</p></div><div><span>02</span><p>Support education and continuing professional development.</p></div><div><span>03</span><p>Encourage medicine safety and rational use.</p></div></div></div></section>
 
     <section className="section section-tint" id="learning"><div className="wrap"><div className="section-heading"><div><span className="eyebrow">Learn together</span><h2>Knowledge for better practice.</h2></div><span className="section-index">02 — LEARNING</span></div><div className="learning-panel"><span className="learning-symbol">✳</span><div><h3>Learning resources</h3><p>Explore Society learning materials, event documents and selected pharmacology resources in the <Link href="/resources">Learning resources section</Link>.</p></div><span className="learning-stamp">SCIENCE<br/>IN ACTION</span></div></div></section>
 

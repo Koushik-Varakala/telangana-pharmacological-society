@@ -3,7 +3,7 @@ import {emptyCopy} from '@/lib/content';
 import {isKnownTestEvent,isPastEvent} from '@/lib/public-readiness';
 import Link from 'next/link';
 import {createSupabaseServerClient,hasSupabaseConfig} from '@/lib/supabase/server';
-export const metadata={title:'Events | Telangana Pharmacological Society'};
+export const metadata={title:'Pharmacology Events & Learning',description:'Find published Telangana Pharmacological Society conferences, workshops, seminars and continuing education events.',alternates:{canonical:'/events'}};
 export const dynamic='force-dynamic';
 type EventCard={id:string;title:string;slug:string;event_type:string;description:string;starts_at:string|null;ends_at:string|null;venue:string|null;poster_path:string|null};
 export default async function EventsPage(){let events:EventCard[]=[];let posters:Record<string,string>={};if(hasSupabaseConfig()){const db=await createSupabaseServerClient();const {data}=await db.from('events').select('id,title,slug,event_type,description,starts_at,ends_at,venue,poster_path').eq('published',true).order('starts_at',{ascending:true});events=(data||[]).filter(event=>!isKnownTestEvent(event));posters=Object.fromEntries(await Promise.all(events.filter(event=>event.poster_path).map(async event=>{const {data:file}=await db.storage.from('society-public-assets').createSignedUrl(event.poster_path!,3600);return [event.id,file?.signedUrl||''] as const})));}

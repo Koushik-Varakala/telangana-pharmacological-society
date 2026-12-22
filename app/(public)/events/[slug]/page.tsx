@@ -1,9 +1,19 @@
 import {notFound} from 'next/navigation';
+import type {Metadata} from 'next';
 import {PageIntro} from '@/components/page-intro';
 import {SubmitForm} from '@/components/submit-form';
 import {RazorpayEventPaymentForm} from '@/components/razorpay-event-payment-form';
 import {createSupabaseServerClient,hasSupabaseConfig} from '@/lib/supabase/server';
 import {isKnownTestEvent,publicFormsEnabled} from '@/lib/public-readiness';
+
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
+  const {slug}=await params;
+  if(!hasSupabaseConfig())return {title:'Society Event',robots:{index:false,follow:false}};
+  const db=await createSupabaseServerClient();
+  const {data:event}=await db.from('events').select('title,description').eq('slug',slug).eq('published',true).maybeSingle();
+  if(!event||isKnownTestEvent(event))return {title:'Event unavailable',robots:{index:false,follow:false}};
+  return {title:event.title,description:event.description||`Event information and registration details for ${event.title}, published by the Telangana Pharmacological Society.`,alternates:{canonical:`/events/${encodeURIComponent(slug)}`}};
+}
 
 export default async function EventDetail({params}:{params:Promise<{slug:string}>}){
   const {slug}=await params;

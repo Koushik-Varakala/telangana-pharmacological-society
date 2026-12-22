@@ -3,7 +3,7 @@ import {SubmitForm} from '@/components/submit-form';
 import {hasSupabaseConfig} from '@/lib/supabase/server';
 import {publicFormsEnabled} from '@/lib/public-readiness';
 
-export const metadata={title:'Contact | Telangana Pharmacological Society'};
+export const metadata={title:'Contact the Society',description:'Contact the Telangana Pharmacological Society about pharmacology, academic programmes, membership and website enquiries.',alternates:{canonical:'/contact'}};
 export const dynamic='force-dynamic';
 
 const pharmacologyLinks=[

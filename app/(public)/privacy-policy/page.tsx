@@ -1,6 +1,6 @@
 import {PageIntro} from '@/components/page-intro';
 
-export const metadata={title:'Privacy Notice | Telangana Pharmacological Society'};
+export const metadata={title:'Privacy Notice',description:'Learn what information the Telangana Pharmacological Society website collects, why it is used and how to contact the Society about privacy.',alternates:{canonical:'/privacy-policy'}};
 
 export default function PrivacyPage(){
   return <>

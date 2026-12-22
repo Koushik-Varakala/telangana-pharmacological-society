@@ -1,6 +1,6 @@
 import {PageIntro} from '@/components/page-intro';
 
-export const metadata={title:'Terms of Use | Telangana Pharmacological Society'};
+export const metadata={title:'Terms of Use',description:'Read the terms for using the Telangana Pharmacological Society website, event registration and membership services.',alternates:{canonical:'/terms'}};
 
 export default function TermsPage(){
   return <>

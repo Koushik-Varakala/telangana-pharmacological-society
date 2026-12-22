@@ -14,7 +14,8 @@ export async function POST(request:Request){
   const blocked=submissionGuard(request,'membership-pay');if(blocked)return NextResponse.json({error:blocked.message},{status:blocked.status});
   const config=razorpayConfig();
   if(!config?.webhookSecret||!process.env.SUPABASE_SERVICE_ROLE_KEY)return NextResponse.json({error:'Online membership payment is not available until the Society payment setup is complete.'},{status:503});
-  const form=await request.formData();
+  let form:FormData;
+  try{form=await request.formData()}catch{return NextResponse.json({error:'The application form could not be read. Please refresh and try again.'},{status:400})}
   if(text(form.get('website')))return NextResponse.json({error:'Invalid request.'},{status:400});
   const fullName=text(form.get('full_name'),120).toLocaleUpperCase('en-IN'),email=text(form.get('email'),254).toLowerCase(),phone=text(form.get('phone'),24);
   const designation=text(form.get('designation'),120),institution=text(form.get('institution'),180);
@@ -43,13 +44,14 @@ export async function POST(request:Request){
     const {data:existingPayment}=await db.from('payments').select('id,provider_order_id,amount_minor,currency,status').eq('membership_application_id',applicationId).eq('provider','razorpay').order('created_at',{ascending:false}).limit(1).maybeSingle();
     if(existingPayment?.status==='paid')return NextResponse.json({error:'This application is already paid and is being reviewed by the Society.'},{status:409});
     if(existingPayment?.provider_order_id&&(existingPayment.status==='created'||existingPayment.status==='pending'))return NextResponse.json({keyId:config.keyId,orderId:existingPayment.provider_order_id,amount:existingPayment.amount_minor,currency:existingPayment.currency,description:categoryName,applicationId});
+    if(existingPayment&&(existingPayment.status==='created'||existingPayment.status==='pending'))return NextResponse.json({error:'A payment order is already being prepared for this application. Please wait a moment and try again.'},{status:409});
   }
 
   const {data:payment,error:paymentInsertError}=await db.from('payments').insert({membership_application_id:applicationId,provider:'razorpay',amount_minor:amount,currency,status:'created'}).select('id').single();
-  if(paymentInsertError){await db.from('membership_applications').update({payment_status:'failed'}).eq('id',applicationId);return NextResponse.json({error:'Could not prepare the payment. Please try again.'},{status:500});}
+  if(paymentInsertError)return NextResponse.json({error:'Could not prepare the payment. Please wait briefly, then try again.'},{status:409});
   const {error:applicationUpdateError}=await db.from('membership_applications').update({payment_status:'pending'}).eq('id',applicationId);
   if(applicationUpdateError){await db.from('payments').update({status:'failed'}).eq('id',payment.id);return NextResponse.json({error:'Could not prepare the application for payment. Please try again later.'},{status:500});}
-  const receipt=`TPSM${applicationId.replaceAll('-','')}`;
+  const receipt=`TPSM${payment.id.replaceAll('-','')}`;
   let orderResponse:Response;
   try{
     orderResponse=await fetch('https://api.razorpay.com/v1/orders',{method:'POST',headers:{authorization:razorpayAuthorization(config.keyId,config.keySecret),'content-type':'application/json'},body:JSON.stringify({amount,currency,receipt,notes:{membership_application_id:applicationId,membership_category:categoryName}}),cache:'no-store',signal:AbortSignal.timeout(15000)});
