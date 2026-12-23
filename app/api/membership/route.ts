@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server';
 import {createSupabaseServerClient,hasSupabaseConfig} from '@/lib/supabase/server';
-import {text,validDateOnly,validEmail,validPhone} from '@/lib/validation';
+import {text,membershipApplicationValidationError} from '@/lib/validation';
 import {notifySociety} from '@/lib/notifications';
 import {submissionGuard} from '@/lib/public-readiness';
 export async function POST(request:Request){
@@ -9,7 +9,8 @@ export async function POST(request:Request){
   const body=await request.formData();
   if(text(body.get('website')))return NextResponse.json({ok:true});
   const fullName=text(body.get('full_name'),120).toLocaleUpperCase('en-IN'),email=text(body.get('email'),254).toLowerCase(),phone=text(body.get('phone'),24),designation=text(body.get('designation'),120),institution=text(body.get('institution'),180),categoryId=text(body.get('category_id'),80),gender=text(body.get('gender'),32),dateOfBirth=text(body.get('date_of_birth'),10),tsmc=text(body.get('tsmc_registration_number'),81),workingAddress=text(body.get('working_address'),1001),permanentAddress=text(body.get('permanent_address'),1001),consent=body.get('consent')==='on',eligibilityConfirmed=body.get('eligibility_confirmed')==='on';
-  if(!fullName||!validEmail(email)||!validPhone(phone)||!categoryId||!designation||!institution||!['female','male','prefer_not_to_say'].includes(gender)||!validDateOnly(dateOfBirth)||tsmc.length>80||workingAddress.length<8||workingAddress.length>1000||permanentAddress.length<8||permanentAddress.length>1000||!consent||!eligibilityConfirmed)return NextResponse.json({error:'Please complete the required fields, confirm the eligibility criteria, and provide valid contact details.'},{status:400});
+  const validationError=membershipApplicationValidationError({fullName,email,phone,designation,institution,categoryId,gender,dateOfBirth,tsmc,workingAddress,permanentAddress,consent,eligibilityConfirmed});
+  if(validationError)return NextResponse.json({error:validationError},{status:400});
   const db=await createSupabaseServerClient();
   const {data:category}=await db.from('membership_categories').select('id,name,fee_minor').eq('id',categoryId).eq('published',true).maybeSingle();
   if(!category)return NextResponse.json({error:'Please select a current membership category.'},{status:400});

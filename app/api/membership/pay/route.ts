@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server';
 import {createSupabaseAdminClient} from '@/lib/supabase/admin';
 import {razorpayAuthorization,razorpayConfig} from '@/lib/razorpay';
-import {text,validDateOnly,validEmail,validPhone} from '@/lib/validation';
+import {text,membershipApplicationValidationError} from '@/lib/validation';
 import {isSameOriginRequest,submissionGuard} from '@/lib/public-readiness';
 
 type RazorpayOrderResult={id?:unknown;amount?:unknown;currency?:unknown;error?:{code?:unknown;field?:unknown}};
@@ -20,7 +20,8 @@ export async function POST(request:Request){
   const fullName=text(form.get('full_name'),120).toLocaleUpperCase('en-IN'),email=text(form.get('email'),254).toLowerCase(),phone=text(form.get('phone'),24);
   const designation=text(form.get('designation'),120),institution=text(form.get('institution'),180);
   const categoryId=text(form.get('category_id'),80),gender=text(form.get('gender'),32),dateOfBirth=text(form.get('date_of_birth'),10),tsmc=text(form.get('tsmc_registration_number'),81),workingAddress=text(form.get('working_address'),1001),permanentAddress=text(form.get('permanent_address'),1001),consent=form.get('consent')==='on',eligibilityConfirmed=form.get('eligibility_confirmed')==='on';
-  if(!fullName||!validEmail(email)||!validPhone(phone)||!designation||!institution||!categoryId||!['female','male','prefer_not_to_say'].includes(gender)||!validDateOnly(dateOfBirth)||tsmc.length>80||workingAddress.length<8||workingAddress.length>1000||permanentAddress.length<8||permanentAddress.length>1000||!consent||!eligibilityConfirmed)return NextResponse.json({error:'Please check the required application details, eligibility confirmation and consent.'},{status:400});
+  const validationError=membershipApplicationValidationError({fullName,email,phone,designation,institution,categoryId,gender,dateOfBirth,tsmc,workingAddress,permanentAddress,consent,eligibilityConfirmed});
+  if(validationError)return NextResponse.json({error:validationError},{status:400});
 
   const db=createSupabaseAdminClient();
   const {data:application,error:applicationError}=await db.rpc('create_paid_membership_application',{

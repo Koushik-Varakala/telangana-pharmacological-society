@@ -84,8 +84,8 @@ export function MembershipApplicationForm({categories,paymentsReady}:{categories
       <label>Designation<input name="designation" required maxLength={120} placeholder={isStudent?'Postgraduate MD Pharmacology student':''}/></label>
       <label>{isStudent?'College / institution':'Institution / employer'}<input name="institution" required maxLength={180} autoComplete="organization"/></label>
       <label>TSMC registration number <span>{isStudent?'(if applicable)':'(required for Academia and Industry)'}</span><input name="tsmc_registration_number" maxLength={80} required={!isStudent}/></label>
-      <label>{isStudent?'College / department address':'Working address'}<textarea name="working_address" required maxLength={1000} rows={3}/></label>
-      <label>Permanent address<textarea name="permanent_address" required maxLength={1000} rows={3} autoComplete="street-address"/></label>
+      <label>{isStudent?'College / department address':'Working address'}<textarea name="working_address" required minLength={8} maxLength={1000} rows={3}/><small className="field-help">Enter at least 8 characters.</small></label>
+      <label>Permanent address<textarea name="permanent_address" required minLength={8} maxLength={1000} rows={3} autoComplete="street-address"/><small className="field-help">Enter at least 8 characters.</small></label>
       <label className="consent"><input name="eligibility_confirmed" type="checkbox" required/><span>I confirm that I have completed MD Pharmacology or am currently enrolled as a postgraduate student in MD Pharmacology. The Society will verify eligibility.</span></label>
       <label className="consent"><input name="consent" type="checkbox" required/><span>I consent to the Society using these details to review my membership application and contact me about it. Read the <a href="/privacy-policy">Privacy Notice</a>.</span></label>
       <label className="honeypot" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label>
