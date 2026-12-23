@@ -2,20 +2,18 @@ import {NextResponse} from 'next/server';
 import {createSupabaseAdminClient} from '@/lib/supabase/admin';
 import {razorpayAuthorization,razorpayConfig} from '@/lib/razorpay';
 import {text,membershipApplicationValidationError} from '@/lib/validation';
-import {isSameOriginRequest,submissionGuard} from '@/lib/public-readiness';
+import {isSameOriginRequest,readBoundedFormData,submissionGuard} from '@/lib/public-readiness';
 
 type RazorpayOrderResult={id?:unknown;amount?:unknown;currency?:unknown;error?:{code?:unknown;field?:unknown}};
 function safeProviderLabel(value:unknown){return typeof value==='string'&&/^[A-Z0-9_]{1,64}$/i.test(value)?value:undefined}
 
 export async function POST(request:Request){
   if(!isSameOriginRequest(request))return NextResponse.json({error:'This payment request could not be verified. Refresh the page and try again.'},{status:403});
-  const contentLength=Number(request.headers.get('content-length')||0);
-  if(contentLength>20_000)return NextResponse.json({error:'The application request is too large.'},{status:413});
   const blocked=submissionGuard(request,'membership-pay');if(blocked)return NextResponse.json({error:blocked.message},{status:blocked.status});
   const config=razorpayConfig();
   if(!config?.webhookSecret||!process.env.SUPABASE_SERVICE_ROLE_KEY)return NextResponse.json({error:'Online membership payment is not available until the Society payment setup is complete.'},{status:503});
   let form:FormData;
-  try{form=await request.formData()}catch{return NextResponse.json({error:'The application form could not be read. Please refresh and try again.'},{status:400})}
+  try{form=await readBoundedFormData(request)}catch(error){return NextResponse.json({error:error instanceof RangeError?'The application form is too large. Please try again.':'The application form could not be read. Please refresh and try again.'},{status:error instanceof RangeError?413:400})}
   if(text(form.get('website')))return NextResponse.json({error:'Invalid request.'},{status:400});
   const fullName=text(form.get('full_name'),120).toLocaleUpperCase('en-IN'),email=text(form.get('email'),254).toLowerCase(),phone=text(form.get('phone'),24);
   const designation=text(form.get('designation'),120),institution=text(form.get('institution'),180);

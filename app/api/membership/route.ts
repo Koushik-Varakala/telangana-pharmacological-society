@@ -2,11 +2,12 @@ import {NextResponse} from 'next/server';
 import {createSupabaseServerClient,hasSupabaseConfig} from '@/lib/supabase/server';
 import {text,membershipApplicationValidationError} from '@/lib/validation';
 import {notifySociety} from '@/lib/notifications';
-import {submissionGuard} from '@/lib/public-readiness';
+import {readBoundedFormData,submissionGuard} from '@/lib/public-readiness';
 export async function POST(request:Request){
   const blocked=submissionGuard(request,'membership');if(blocked)return NextResponse.json({error:blocked.message},{status:blocked.status});
   if(!hasSupabaseConfig())return NextResponse.json({error:'Online applications are not available yet. Please contact the Society when official contact details are published.'},{status:503});
-  const body=await request.formData();
+  let body:FormData;
+  try{body=await readBoundedFormData(request)}catch(error){return NextResponse.json({error:error instanceof RangeError?'The application form is too large. Please review the fields and try again.':'The application form could not be read. Please try again.'},{status:error instanceof RangeError?413:400})}
   if(text(body.get('website')))return NextResponse.json({ok:true});
   const fullName=text(body.get('full_name'),120).toLocaleUpperCase('en-IN'),email=text(body.get('email'),254).toLowerCase(),phone=text(body.get('phone'),24),designation=text(body.get('designation'),120),institution=text(body.get('institution'),180),categoryId=text(body.get('category_id'),80),gender=text(body.get('gender'),32),dateOfBirth=text(body.get('date_of_birth'),10),tsmc=text(body.get('tsmc_registration_number'),81),workingAddress=text(body.get('working_address'),1001),permanentAddress=text(body.get('permanent_address'),1001),consent=body.get('consent')==='on',eligibilityConfirmed=body.get('eligibility_confirmed')==='on';
   const validationError=membershipApplicationValidationError({fullName,email,phone,designation,institution,categoryId,gender,dateOfBirth,tsmc,workingAddress,permanentAddress,consent,eligibilityConfirmed});
