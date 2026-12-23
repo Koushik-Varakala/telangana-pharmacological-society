@@ -3,6 +3,7 @@
 import Script from 'next/script';
 import {useRef,useState} from 'react';
 import {societyCheckoutConfig,type RazorpayCheckoutResult} from '@/lib/razorpay-browser';
+import {PaymentProgress} from '@/components/payment-progress';
 
 type Category={id:string;name:string;fee_minor:number|null;currency:string};
 type PaymentOrder={keyId:string;orderId:string;amount:number;currency:string;description:string;applicationId:string};
@@ -16,12 +17,21 @@ export function MembershipApplicationForm({categories,paymentsReady}:{categories
   const [customer,setCustomer]=useState<Customer|null>(null);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
+  const [paymentPhase,setPaymentPhase]=useState<'preparing'|'verifying'|null>(null);
+  const redirecting=useRef(false);
   const [scriptReady,setScriptReady]=useState(false);
   const category=categories.find(item=>item.id===selectedId);
   const isStudent=category?.name.trim().toLowerCase()==='student';
   const needsPayment=Boolean(category&&category.fee_minor&&category.fee_minor>0);
   const unsupportedCurrency=Boolean(needsPayment&&category?.currency!=='INR');
   const fee=category?.fee_minor!==null&&category?.fee_minor!==undefined?new Intl.NumberFormat('en-IN',{style:'currency',currency:category.currency,maximumFractionDigits:2}).format(category.fee_minor/100):'';
+
+  function showPaymentResult(status:'paid'|'failed'|'cancelled'|'processing',orderId?:string){
+    if(redirecting.current)return;
+    redirecting.current=true;
+    const orderQuery=orderId?`&order_id=${encodeURIComponent(orderId)}`:'';
+    window.location.assign(`/membership/payment-result?status=${status}${orderQuery}`);
+  }
 
   function openCheckout(currentOrder:PaymentOrder,values:Customer){
     if(!window.Razorpay){setMessage('Secure checkout is loading. Please try again in a moment.');return}
@@ -31,18 +41,16 @@ export function MembershipApplicationForm({categories,paymentsReady}:{categories
       name:'Telangana Pharmacological Society',description:currentOrder.description,order_id:currentOrder.orderId,
       prefill:{name:values.fullName,email:values.email,contact:values.phone},notes:{application_id:currentOrder.applicationId},config:societyCheckoutConfig,theme:{color:'#183b43'},
       handler:async(result:RazorpayCheckoutResult)=>{
-        setMessage('Verifying payment securely…');
+        setPaymentPhase('verifying');
         try{
           const response=await fetch('/api/payments/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(result)});
           const data=await response.json();
-          if(!response.ok)throw new Error(data.error||'Payment verification could not be completed.');
-          setMessage(data.status==='paid'?'Payment confirmed. Your application has been received and will be reviewed by the Society.':'Payment is processing. Your application status will update once the payment is confirmed.');
-        }catch(error){setMessage(error instanceof Error?error.message:'Payment confirmation is processing. Please wait before trying again.')}
-        finally{setBusy(false)}
+          showPaymentResult(response.ok&&data.status==='paid'?'paid':'processing',result.razorpay_order_id||currentOrder.orderId);
+        }catch{showPaymentResult('processing',currentOrder.orderId)}
       },
-      modal:{ondismiss:()=>{setBusy(false);setMessage('Checkout closed. If you submitted payment, wait for confirmation before retrying.')}}
+      modal:{ondismiss:()=>showPaymentResult('cancelled',currentOrder.orderId)}
     });
-    checkout.on('payment.failed',response=>{setBusy(false);setMessage(response.error?.description||'Payment did not complete. You can retry the same checkout order.')});
+    checkout.on('payment.failed',()=>showPaymentResult('failed',currentOrder.orderId));
     checkout.open();
   }
 
@@ -54,6 +62,7 @@ export function MembershipApplicationForm({categories,paymentsReady}:{categories
     const data=new FormData(form);
       const values={fullName:String(data.get('full_name')||''),email:String(data.get('email')||''),phone:String(data.get('phone')||'')};
     setBusy(true);setMessage('');
+    if(needsPayment)setPaymentPhase('preparing');
     const endpoint=needsPayment?'/api/membership/pay':'/api/membership';
     try{
       if(needsPayment&&!paymentsReady)throw new Error('Online payment is unavailable. Please contact the Society for membership application updates.');
@@ -61,14 +70,15 @@ export function MembershipApplicationForm({categories,paymentsReady}:{categories
       const response=await fetch(endpoint,{method:'POST',body:data});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'Could not submit the application.');
-      if(needsPayment){const currentOrder:PaymentOrder=result;setOrder(currentOrder);setCustomer(values);setBusy(false);openCheckout(currentOrder,values);return}
+      if(needsPayment){const currentOrder:PaymentOrder=result;setOrder(currentOrder);setCustomer(values);setPaymentPhase(null);setBusy(false);openCheckout(currentOrder,values);return}
       form.reset();setSelectedId('');
       setMessage('Thank you. Your membership enquiry has been received. It does not grant membership.');
-    }catch(error){setMessage(error instanceof Error?error.message:'Please try again later.')}
+    }catch(error){setPaymentPhase(null);setMessage(error instanceof Error?error.message:'Please try again later.')}
     finally{submitting.current=false;setBusy(false)}
   }
 
   return <>
+    <PaymentProgress phase={paymentPhase}/>
     {needsPayment&&paymentsReady&&<Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" onReady={()=>setScriptReady(true)} onError={()=>setMessage('Secure checkout could not load. Please refresh and try again.')}/>}
     <form ref={formRef} className="form-card" onSubmit={submit}>
       {needsPayment&&!paymentsReady&&<p className="review-note">Online payment will open after the Society payment account is configured.</p>}
